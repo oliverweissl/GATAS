@@ -12,6 +12,7 @@ OUTPUTS = os.environ.get("OUTPUT_DIR", os.path.join(os.path.dirname(os.path.absp
 MODELS = {"whisper-tiny": "Whisper", "wav2vec2-large": "wav2vec2"}
 METHODS = {"GATAS": r"\tool", "Waveform": r"\wv", "SMACK_untargeted": r"\smack{}$^\ddagger$", "SMACK": r"\smack", "ALIF": r"\alif", "PGD": r"\pgd"}
 ALPHA = 0.05
+BLUE, ORANGE, VIOLET, GRAY = "#2a78d6", "#eb6834", "#4a3aa7", "#666666"  # palette of the paper; blue: GATAS
 
 os.makedirs("_tables", exist_ok=True)
 os.makedirs("_figures", exist_ok=True)
@@ -115,11 +116,6 @@ def bullet(effect: float, large: float, medium: float) -> str:
 def shade(row: str) -> str:
     """Mark the table row of GATAS."""
     return r"\rowcolor{oursrow} " + row
-
-
-def key(cell: str) -> str:
-    """Mark the main result of a table."""
-    return r"\cellcolor{ourskey}" + cell
 
 
 def dz_bullet(test) -> str:

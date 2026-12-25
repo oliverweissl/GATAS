@@ -81,7 +81,11 @@ def load_all(results_root: str = "../outputs/results", models=MODELS, exclude_ba
         a = load_results(results_root, dataset="harvard", asr_model=model)
         i = load_intent_results(results_root, asr_model=model)
         if exclude_baseline_failures:
-            a = {m: [r for r in rs if r["original_passes"]] for m, rs in a.items()}
+            # One exclusion set for all methods: a sentence is dropped if the clean audio fails for any method. GATAS and
+            # Waveform re-synthesize the clean audio in their run, and on borderline sentences the SUT can transcribe
+            # this copy differently (Whisper: sentences 7 and 98).
+            failed = {r["sentence_id"] for rs in a.values() for r in rs if not r["original_passes"]}
+            a = {m: [r for r in rs if r["sentence_id"] not in failed] for m, rs in a.items()}
             i = {m: [r for r in rs if r["intent"]["original_correct"]] for m, rs in i.items()}
         asr[model] = {m: rs for m, rs in a.items() if rs}
         intent[model] = {m: rs for m, rs in i.items() if rs}

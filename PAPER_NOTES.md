@@ -94,7 +94,7 @@ Scale and space ablations run the full 300-query budget (20 x 15, no early stopp
 
 ## Analysis decisions (notebooks)
 
-- **Two tasks, same methods:** the ASR task (harvard) and intent matching (commands) are analysed separately (RQ1 and RQ3
+- **Two tasks, same methods:** the ASR task (harvard) and intent matching (commands) are analysed separately (RQ1 and RQ2
   notebooks). The same methods appear under the same names in both (GATAS, Waveform, SMACK, ALIF, PGD); for commands they
   are the `*_intent` runs (PGD untargeted). `results_loader.load_intent_results` maps the names. The untargeted commands runs are
   not part of the analysis. The query budget is identical for all methods (300) and not compared in the intent section.
@@ -178,4 +178,27 @@ Scale and space ablations run the full 300-query budget (20 x 15, no early stopp
 - Intent changed 84.7 %, target intent 72/83 of the changed intents (86.7 %), UTMOS 4.15, spectrogram distance 0.10.
 - GATAS_intent: 20 changed, 9 target hits, UTMOS 4.19. Waveform_intent: 82.7 % changed but 24.7 % target, UTMOS 1.40. (old modified-fitness SMACK_intent results discarded.)
 - Runtime 30.4 s per sentence vs 25.2 s for GATAS_intent. The LLM rewrites are generated once (cached); 70/100 rewrites are classified as the target intent.
-- Added to RQ1/RQ3 intent sections as `GATAS_llm` (loader key in `INTENT_FOLDERS`); notebook outputs need a rerun.
+- Added to RQ1/RQ2 intent sections as `GATAS_llm` (loader key in `INTENT_FOLDERS`); notebook outputs need a rerun.
+
+## Resubmission (2026-12-25): untargeted GATAS only
+
+Scope after the ICST reviews and the advisor plan: GATAS-dagger, intent matching and the intent selection ablation are
+removed from the paper (kept in the repo for a separate GATAS+ study). Minimal reruns, one run per configuration (no seed repetition).
+
+- **Exclusion rule (changed):** `results_loader.load_all` now drops a sentence for *all* methods if the clean audio fails
+  for *any* method. GATAS and Waveform re-synthesize the clean audio inside their run; Whisper transcribes this copy
+  differently for sentences 98 (GATAS: "tusk" -> "task") and 7 (Waveform). Whisper: 70 sentences (was 71/72 per method),
+  wav2vec2: 92. Old paper numbers (88.9 % found, 51.4 % m-valid on Whisper) came from 72 sentences.
+- **Human study:** two participant ids took the survey twice; only their first session is kept (before: both sessions dropped).
+  135 of 140 participants, 4,196 of 4,480 ratings. ASR only: 134 participants, 280 recordings, 2,093 ratings.
+  Paper table = absolute values with bootstrap CIs and counts (`RQ3_Validity`, `_tables/rq3_asr_absolute.tex`),
+  effect size Cliff's delta (the notebook's old table used Cohen's d).
+- **Baseline synthesis:** SMACK (ETTS + WaveGlow) and ALIF (Tacotron2 + WaveGlow) do not perturb our StyleTTS2 reference.
+  UTMOS of their own clean synthesis (`clean_reference.wav`): ALIF 2.83-2.88 (none >= m-valid threshold), SMACK 3.9.
+  ALIF's low naturalness is mostly its TTS (Tacotron2 in train mode, dropout active); SMACK's search costs 0.6-1.4 UTMOS.
+- **Failures (RQ4, `RQ4_Failures`):** GATAS: 65 %/77 % single-word substitutions, median phonetic distance 0.43/0.33;
+  baselines <= 10 % single-word, 0.63-1.00. m-valid sentences covered only by GATAS: 35 of 38 (Whisper), 46 of 52 (wav2vec2).
+- **CMA-ES ablation (RQ0):** `scripts/run_cmaes_ablation.sh`, dev sentences harvard 101-130, both SUTs, one-at-a-time
+  changes (PCA, free coefficients, fixed sigma 1/2, random search = CMA-ES initial distribution without adaptation).
+- `paper_tables.BULLET_COLORS` was inverted (large = red); fixed to the paper legend (large green, small red).
+- Tables/figures for the new paper: `analysis/sync_resubmission.sh` -> `../Gatas_paper`.

@@ -94,3 +94,26 @@ class MoCmaOptimizer(_CmaBase):
         for individual in self._offspring:
             individual[:] = np.clip(individual, *self._bounds)
         self._x_current = np.array(self._offspring)
+
+
+class RandomSearchOptimizer(_CmaBase):
+    """
+    Random-search control for the ablation: every generation draws a fresh population from the initial sampling
+    distribution of CMA-ES (isotropic Gaussian around the unperturbed genome, step size sigma0, clipped to the bounds)
+    and never adapts it. Same genome, budget, archive and final selection as GATAS, so the difference to CmaesOptimizer
+    isolates the adaptation of the search distribution.
+    """
+
+    def __init__(self, bounds: tuple[int, int], pop_size: int, num_objectives: int, solution_shape: tuple[int, ...],
+                 sigma0: float = 0.3) -> None:
+        super().__init__(bounds, pop_size, num_objectives, solution_shape)
+        self._center = 0.5 * (bounds[0] + bounds[1])
+        self._sigma = sigma0 * (bounds[1] - bounds[0])
+        self._x_current = self._sample()
+
+    def _sample(self) -> NDArray:
+        x = np.random.normal(self._center, self._sigma, size=(self._pop_size, self._n_var))
+        return np.clip(x, *self._bounds)
+
+    def update(self) -> None:
+        self._x_current = self._sample()

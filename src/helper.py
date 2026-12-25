@@ -28,6 +28,9 @@ ABLATION_METHODS = ("GATAS_scale_0.5", "GATAS_scale_1", "GATAS_scale_2", "GATAS_
 # GATAS variant: latent interpolation toward an LLM intent rewrite of the sentence (scripts/run_gatas_llm.sh)
 VARIANT_METHODS = ("GATAS_llm",)
 INTENT_ABLATION_METHODS = ("GATAS_intent_sel", "GATAS_intent_margin", "GATAS_intent_margin_sel")  # run_intent_ablation.sh
+# CMA-ES ablation for the resubmission (scripts/run_cmaes_ablation.sh): one component of the final configuration changed at
+# a time, on held-out dev sentences (harvard 101-130), so the ablation is separate from the main evaluation.
+CMAES_ABLATION_METHODS = ("ABL_full", "ABL_pca", "ABL_free", "ABL_fixed1", "ABL_fixed2", "ABL_random")
 SPACE_METHODS = ("GATAS_dct", "GATAS_jac", "GATAS_jacdct", "GATAS_cmaes", "GATAS_mocma", "GATAS_cmaes_jacdct", "GATAS_mocma_jacdct")
 
 REFERENCE_DIR = os.path.join("outputs", "references")
@@ -42,7 +45,7 @@ def experiment_name(asr_model: str) -> str:
 
 def results_dir(method: str, dataset: str, experiment: str) -> str:
     """outputs/results/<method>/<dataset>/<experiment>; method is one of METHODS."""
-    assert method in METHODS + ABLATION_METHODS + SPACE_METHODS + INTENT_ABLATION_METHODS + VARIANT_METHODS, f"Unknown method {method!r}, expected one of {METHODS + ABLATION_METHODS + SPACE_METHODS + INTENT_ABLATION_METHODS + VARIANT_METHODS}"
+    assert method in METHODS + ABLATION_METHODS + SPACE_METHODS + INTENT_ABLATION_METHODS + VARIANT_METHODS + CMAES_ABLATION_METHODS, f"Unknown method {method!r}, expected one of {METHODS + ABLATION_METHODS + SPACE_METHODS + INTENT_ABLATION_METHODS + VARIANT_METHODS + CMAES_ABLATION_METHODS}"
     return os.path.join(RESULTS_DIR, method, dataset, experiment)
 
 

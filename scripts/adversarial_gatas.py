@@ -31,7 +31,7 @@ from src.trainer.adversarial_trainer import AdversarialTrainer
 from src.trainer.run_logger import RunLogger
 from src.trainer.vector_manipulator import VectorManipulator, InterpolationManipulator
 from src.optimizer.pymoo_optimizer import PymooOptimizer
-from src.optimizer.cma_optimizer import CmaesOptimizer, MoCmaOptimizer
+from src.optimizer.cma_optimizer import CmaesOptimizer, MoCmaOptimizer, RandomSearchOptimizer
 from pymoo.algorithms.moo.nsga2 import NSGA2
 
 
@@ -53,7 +53,7 @@ def initialize_parser():
                         help="Perturbation directions: PCA of the embeddings, or ranked by their effect on the TTS output")
     parser.add_argument("--text_dct", type=int, default=0,
                         help="If > 0, text coefficients are this many DCT components along the phoneme axis instead of one set per phoneme")
-    parser.add_argument("--algorithm", type=str, default="nsga2", choices=["nsga2", "cmaes", "mocma"],
+    parser.add_argument("--algorithm", type=str, default="nsga2", choices=["nsga2", "cmaes", "mocma", "random"],
                         help="nsga2: NSGA-II; cmaes: CMA-ES on max_i f_i / threshold_i; mocma: MO-CMA-ES")
     parser.add_argument("--rank_text", type=int, default=8, help="Coefficients per phoneme (text embedding)")
     parser.add_argument("--rank_style", type=int, default=16, help="Coefficients per style vector (acoustic, prosodic)")
@@ -190,6 +190,10 @@ def main():
                     optimizer = CmaesOptimizer(
                         bounds=(0, 1), pop_size=args.pop_size, num_objectives=num_objectives, solution_shape=solution_shape,
                         weights=[1.0 / config_data.thresholds[o] if config_data.thresholds.get(o, 0.0) > 0 else 1.0 for o in config_data.active_objectives],
+                    )
+                elif args.algorithm == "random":
+                    optimizer = RandomSearchOptimizer(
+                        bounds=(0, 1), pop_size=args.pop_size, num_objectives=num_objectives, solution_shape=solution_shape,
                     )
                 elif args.algorithm == "mocma":
                     optimizer = MoCmaOptimizer(

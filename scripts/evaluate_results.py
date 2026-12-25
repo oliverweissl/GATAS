@@ -20,13 +20,13 @@ import torch
 from tqdm import tqdm
 
 from src.evaluation import evaluate, find_summaries
-from src.helper import METHODS, ABLATION_METHODS, SPACE_METHODS, INTENT_ABLATION_METHODS, VARIANT_METHODS, RESULTS_DIR
+from src.helper import METHODS, ABLATION_METHODS, SPACE_METHODS, INTENT_ABLATION_METHODS, VARIANT_METHODS, CMAES_ABLATION_METHODS, RESULTS_DIR
 from src.data.datasets import DATASETS
 
 
 def main():
     parser = argparse.ArgumentParser(description="Evaluate saved attack results")
-    parser.add_argument("--method", type=str, default=None, choices=METHODS + ABLATION_METHODS + SPACE_METHODS + INTENT_ABLATION_METHODS + VARIANT_METHODS, help="Only this method (default: all)")
+    parser.add_argument("--method", type=str, default=None, choices=METHODS + ABLATION_METHODS + SPACE_METHODS + INTENT_ABLATION_METHODS + VARIANT_METHODS + CMAES_ABLATION_METHODS, help="Only this method (default: all)")
     parser.add_argument("--dataset", type=str, default=None, choices=DATASETS, help="Only this dataset (default: all)")
     parser.add_argument("--experiment", type=str, default=None, help="Only this experiment folder, e.g. whisper-tiny_20260101_1200")
     parser.add_argument("--overwrite", action="store_true", help="Recompute existing evaluation.json files")

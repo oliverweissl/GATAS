@@ -76,7 +76,7 @@ def intent_columns(full=False):
 ALPHA = 0.05
 REFERENCE = {"ASR": "GATAS", "Intent": "GATAS_llm"}
 OWN = ("GATAS", "GATAS_llm")  # no bullets for variants of the proposed method
-BULLET_COLORS = ((1.0, "red!80!black"), (0.5, "orange!90!yellow"), (0.0, "green!50!black"))
+BULLET_COLORS = ((1.0, "green!50!black"), (0.5, "orange!90!yellow"), (0.0, "red!80!black"))  # large green, medium orange, small red (paper legend)
 
 
 
@@ -192,10 +192,7 @@ def effectiveness_tex(frame, thr, models=MODELS, asr_names=TEX_NAME, intent_name
     pa = _panel_rows("ASR testing", _cells(frame, "ASR", ASR_ORDER, models, ma, thr["ASR"]), ASR_ORDER, asr_names, k)
     pi = _panel_rows("Intent Match", _cells(frame, "Intent", intent_methods, models, mi, thr["Intent"]), intent_methods, intent_names, k)
     heads = "\n".join("& " + c[1].replace("Found [\\%]", "Attack success [\\%]") for _ in models for c in ma)
-    cap = ("\n".join([r"Effectiveness (RQ\textsubscript{1}) on", r"(a) ASR testing and (b) intent matching.", r"Attack success denotes the percentage of adversarial inputs",
-                      r"found in (a) and the percentage of target", r"intents matched (b).", r"Bold indicates the best value.",
-                      r"Colored bullets indicate statistically significant differences", r"relative to \tool in (a) and \gllm in (b),",
-                      r"with colors representing effect sizes (\autoref{sec:metrics})."]))
+    cap = r"Effectiveness (RQ\textsubscript{1}) on (a) ASR testing and (b) intent matching (attack success: found test cases in (a), target hits in (b)). Bold: best. Bullets: significantly worse than \tool in (a) and \gllm in (b) (\autoref{sec:metrics})."
     return "\n".join([r"\begin{table*}[t]", r"\caption{", cap, "}", r"\label{tab:effectiveness}", r"\centering", r"\footnotesize", r"\adjustbox{max width=\textwidth}{%",
                       r"\begin{tabular}{cl*{12}{c}}", r"\toprule", r" & & \multicolumn{6}{c}{Whisper-tiny}", r"   & \multicolumn{6}{c}{wav2vec2-large} \\",
                       r"\cmidrule(lr){3-8}\cmidrule(lr){9-14}", " & Method", *[" " + h for h in heads.split("\n")[:-1]], " " + heads.split("\n")[-1] + r" \\", r"\midrule", "",

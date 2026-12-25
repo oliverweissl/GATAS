@@ -6,7 +6,7 @@ WORKDIR /gatas
 ENV UV_PYTHON_INSTALL_DIR=/gatas/.venvs/python UV_NO_CACHE=1
 COPY envs envs
 COPY scripts/setup.sh scripts/setup.sh
-RUN scripts/setup.sh --environments
+RUN scripts/setup.sh --no-weights
 COPY . .
 # The container runs with the user id of the host, which needs a writable home
 ENV HOME=/tmp

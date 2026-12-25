@@ -5,10 +5,9 @@ transcriptions of the system. This repository contains GATAS, the baselines, the
 
 ## Setup
 
-You need Linux (x86-64), an NVIDIA GPU with about 12 GB of free memory, and about 50 GB of disk space.
+You need Linux (x86-64), an NVIDIA GPU with about 12 GB of free memory, and about 50 GB of disk space. Run all commands in this folder.
 
 ```bash
-git clone --recurse-submodules <repo-url> gatas && cd gatas
 sudo apt-get install git curl unzip build-essential espeak-ng
 ./run.sh setup    # installs everything into this folder
 ./run.sh smoke    # tries every method on one sentence, about 10 minutes
@@ -22,7 +21,6 @@ The setup worked if the last line is `Smoke test passed: all methods work.`
 Needs Docker and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
 
 ```bash
-git clone --recurse-submodules <repo-url> gatas && cd gatas
 docker build -t gatas . && mkdir -p checkpoints outputs
 gatas() { docker run --rm --gpus all --shm-size 8g --user "$(id -u):$(id -g)" -v "$PWD/checkpoints:/gatas/checkpoints" \
           -v "$PWD/outputs:/gatas/outputs" -v "$PWD/analysis:/gatas/analysis" gatas "$@"; }
@@ -34,10 +32,10 @@ In all commands below, write `gatas` instead of `./run.sh`.
 
 ## Let your coding agent do the setup
 
-Paste this into Claude Code, Codex, Cursor or a similar agent:
+Open this folder in Claude Code, Codex, Cursor or a similar agent and paste:
 
 ```text
-Clone <repo-url> with its submodules, read AGENTS.md in it, and follow the section "Setup". Ask me before you use sudo.
+Read AGENTS.md and follow the section "Setup". Ask me before you use sudo.
 Finish when the smoke test passes, then tell me how to run the experiments. Do not start the full experiments.
 ```
 

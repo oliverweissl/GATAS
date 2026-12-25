@@ -6,14 +6,13 @@
 
 1. **Check the machine:** Linux x86-64, `nvidia-smi` shows a GPU with about 12 GB of free memory, `df -h .` shows about 50 GB of free space. If other
    processes use the GPU, pick one with enough free memory via `CUDA_VISIBLE_DEVICES=<n>` and do not stop them.
-2. **Submodules:** if `third_party/SMACK` is empty, run `git submodule update --init`.
-3. **System packages:** `git curl unzip g++ espeak-ng` must be available. If one is missing, ask the user before running
+2. **System packages:** `git curl unzip g++ espeak-ng` must be available. If one is missing, ask the user before running
    `sudo apt-get install git curl unzip build-essential espeak-ng`. Without root access, use Docker (see README).
-4. **Install:** `./run.sh setup`. It takes 5 to 30 minutes, depending on the connection, so run it in the background. It creates three Python
-   environments in `.venvs/` and downloads the model weights to `checkpoints/`. It is safe to rerun and skips finished steps. Do not create conda
+3. **Install:** `./run.sh setup`. It takes 5 to 30 minutes, depending on the connection, so run it in the background. It creates three Python
+   environments in `.venvs/`, fetches the code of the baselines to `third_party/`, and downloads the model weights to `checkpoints/`. It is safe to rerun and skips finished steps. Do not create conda
    or other environments yourself.
-5. **Verify:** `./run.sh smoke`, about 10 minutes. Success: the last line is `Smoke test passed: all methods work.`
-6. **Report** the result to the user and point to "Reproduce the paper" in the README. Start `experiments` or `all` (days of GPU time) only if
+4. **Verify:** `./run.sh smoke`, about 10 minutes. Success: the last line is `Smoke test passed: all methods work.`
+5. **Report** the result to the user and point to "Reproduce the paper" in the README. Start `experiments` or `all` (days of GPU time) only if
    the user asks for it.
 
 | Problem | Solution |

@@ -31,10 +31,22 @@ environment gatas 3.10 & gatas=$!
 environment smack_alif 3.9 & smack_alif=$!
 environment pgd 3.9 & pgd=$!
 wait $gatas && wait $smack_alif && wait $pgd
-[ "${1:-}" = --environments ] && exit  # Docker image: the rest is done in the container
 
-# -- code of the baselines ---------------------------------------------------------------------------------------------
-if [ -e .git ]; then git submodule update --init; fi
+# -- code of the baselines: git submodules, or the same commits if this folder is not a git clone (download, Docker) ------
+baseline() {  # $1: folder, $2: repository, $3: commit
+    [ -n "$(ls "third_party/$1" 2> /dev/null)" ] && return
+    git init --quiet "third_party/$1"
+    git -C "third_party/$1" fetch --quiet --depth 1 "https://github.com/$2.git" "$3"
+    git -C "third_party/$1" checkout --quiet FETCH_HEAD
+}
+if [ -e .git ]; then
+    git submodule update --init
+else
+    baseline SMACK WUSTL-CSPL/SMACK e09a9c99aa41f064a562e5f63dda5ee021e08420
+    baseline TASER TASER2023/TASER 1c8657c07969e3a577fe426a2ba1ed18c55fad06
+    baseline whisper_attack RaphaelOlivier/whisper_attack 57e4c9a235a8b5618a84a20daff1b9c110c8cc26
+fi
+[ "${1:-}" = --no-weights ] && exit  # Docker image: the weights are downloaded in the container
 
 # -- model weights (ASR models, UTMOS and Sentence-BERT are downloaded on first use) -----------------------------------
 mkdir -p checkpoints

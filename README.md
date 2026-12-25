@@ -44,7 +44,7 @@ Finish when the smoke test passes, then tell me how to run the experiments. Do n
 | Command | What it does | Time on one GPU |
 |---|---|---|
 | `./run.sh gatas --end 10` | GATAS on the first 10 sentences | 5 minutes |
-| `./run.sh ablation` | RQ0: design ablation | 3 hours |
+| `./run.sh ablation` | RQ0: design ablation | 5 hours |
 | `./run.sh experiments` | RQ0–RQ4: all methods and the ablation | 5 days, 4 of them for SMACK |
 | `./run.sh judge` | RQ4: rates the meaning of the transcriptions, needs [ollama](https://ollama.com) with `gemma4:31b` | |
 | `./run.sh analysis` | tables and figures of the paper, in `analysis/_tables` and `analysis/_figures` | minutes, no GPU |

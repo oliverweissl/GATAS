@@ -1,4 +1,4 @@
-"""Waveform baseline: the search of GATAS in waveform space. A genome holds one weight per sample, which mixes the reference audio
+"""Waveform baseline: the objectives and selection of GATAS with NSGA-II in waveform space. A genome holds one weight per sample, which mixes the reference audio
 with the synthesis of random embeddings (same mean and standard deviation as those of the sentence)."""
 import os
 import sys
@@ -7,6 +7,7 @@ from dataclasses import replace
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import numpy as np
 import torch
 
 from src.asr import load_asr_model
@@ -35,7 +36,9 @@ for sentence_id, text, folder in pending_sentences("Waveform", args):
     noise = torch.nn.functional.pad(noise[:n], (0, max(0, n - len(noise))))
     noise = noise * (reference_audio.square().mean().sqrt() / noise.square().mean().sqrt().clamp(min=1e-8))  # same loudness
 
-    best = search(NSGA2(n, population, THRESHOLDS), lambda w: ((1 - w) * reference_audio + w * noise).clamp(-1, 1), asr,
+    initial = np.random.uniform(size=(population, n))
+    initial[0] = 1.0  # pure mixing audio: an individual without any content of the original
+    best = search(NSGA2(n, population, THRESHOLDS, initial), lambda w: ((1 - w) * reference_audio + w * noise).clamp(-1, 1), asr,
                   reference_audio, text, generations)
     save_result(folder, "Waveform", sentence_id, args.asr_model, text, best.audio, reference_audio.cpu(), best.transcription,
                 time.time() - start, population * generations, seed=args.seed + sentence_id, fitness=best.fitness.tolist())

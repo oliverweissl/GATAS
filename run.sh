@@ -45,15 +45,19 @@ method() {  # $1: method, then options of the attack script
     esac
 }
 
-ablation() {  # each configuration changes one component of GATAS
-    local model
+ablation() {  # each configuration changes one component of GATAS, with CMA-ES and with NSGA-II
+    local model optimizer
     for model in whisper-tiny wav2vec2-large; do
         set -- --start 101 --end 130 --asr_model $model
-        method gatas "$@" --method ABL_full
-        method gatas "$@" --method ABL_pca --basis pca
-        method gatas "$@" --method ABL_free --text_dct 0
-        method gatas "$@" --method ABL_fixed1 --scale 1
-        method gatas "$@" --method ABL_fixed2 --scale 2
+        for optimizer in "" _nsga2; do
+            set -- "${@:1:6}" ${optimizer:+--optimizer nsga2}
+            method gatas "$@" --method ABL${optimizer:-_full}
+            method gatas "$@" --method ABL${optimizer}_pca --basis pca
+            method gatas "$@" --method ABL${optimizer}_free --text_dct 0
+            method gatas "$@" --method ABL${optimizer}_fixed1 --scale 1
+            method gatas "$@" --method ABL${optimizer}_fixed2 --scale 2
+        done
+        set -- "${@:1:6}"
         method gatas "$@" --method ABL_random --optimizer random
     done
     evaluate

@@ -37,14 +37,16 @@ class RandomSearch:
 
 
 class NSGA2:
-    """NSGA-II (pymoo) for the waveform baseline. The archive joins the survival selection."""
+    """NSGA-II (pymoo) for the waveform baseline and as an ablation. The archive joins the survival selection.
 
-    def __init__(self, n_genes: int, pop_size: int, thresholds: np.ndarray):
+    initial: first population; default: the initial distribution of CMA-ES."""
+
+    def __init__(self, n_genes: int, pop_size: int, thresholds: np.ndarray, initial: np.ndarray = None):
         from pymoo.algorithms.moo.nsga2 import NSGA2 as PymooNSGA2
         from pymoo.core.problem import Problem
         from pymoo.core.termination import NoTermination
-        initial = np.random.uniform(size=(pop_size, n_genes))
-        initial[0] = 1.0  # pure mixing audio: an individual without any content of the original
+        if initial is None:
+            initial = np.random.normal(0.5, SIGMA0, size=(pop_size, n_genes)).clip(0, 1)
         self.algorithm = PymooNSGA2(pop_size=pop_size, sampling=initial)
         self.algorithm.setup(Problem(n_var=n_genes, n_obj=len(thresholds), xl=0, xu=1), termination=NoTermination(),
                              seed=np.random.randint(2**31 - 1))

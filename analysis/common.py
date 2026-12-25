@@ -10,7 +10,7 @@ from scipy.stats import binomtest, wilcoxon
 
 OUTPUTS = os.environ.get("OUTPUT_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "outputs"))
 MODELS = {"whisper-tiny": "Whisper", "wav2vec2-large": "wav2vec2"}
-METHODS = {"GATAS": r"\tool", "Waveform": r"\wv", "SMACK_untargeted": r"\smack$^\ddagger$", "SMACK": r"\smack", "ALIF": r"\alif", "PGD": r"\pgd"}
+METHODS = {"GATAS": r"\tool", "Waveform": r"\wv", "SMACK_untargeted": r"\smack{}$^\ddagger$", "SMACK": r"\smack", "ALIF": r"\alif", "PGD": r"\pgd"}
 ALPHA = 0.05
 
 os.makedirs("_tables", exist_ok=True)
@@ -108,12 +108,22 @@ def compare(results: pd.DataFrame, reference: str, measure: str, higher_is_bette
 # -- formatting --------------------------------------------------------------------------------------------------------
 
 def bullet(effect: float, large: float, medium: float) -> str:
-    color = "green!50!black" if effect >= large else "orange!90!yellow" if effect >= medium else "red!80!black"
-    return rf"\,\textcolor{{{color}}}{{$\bullet$}}"
+    """Empty, half or full circle for a small, medium or large effect (macros of the paper). It takes no width, so that the numbers stay aligned."""
+    return r"\rlap{\,\effect" + ("large" if effect >= large else "medium" if effect >= medium else "small") + "}"
+
+
+def shade(row: str) -> str:
+    """Mark the table row of GATAS."""
+    return r"\rowcolor{oursrow} " + row
+
+
+def key(cell: str) -> str:
+    """Mark the main result of a table."""
+    return r"\cellcolor{ourskey}" + cell
 
 
 def dz_bullet(test) -> str:
-    """Bullet if the reference is significantly better, colored by the size of the paired d_z."""
+    """Bullet if the reference is significantly better, filled by the size of the paired d_z."""
     return bullet(test.d, 1.0, 0.5) if test.p < ALPHA and test.d > 0 else ""
 
 

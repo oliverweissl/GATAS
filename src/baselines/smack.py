@@ -7,16 +7,16 @@ directory. This adapter:
   - builds a working directory with the files SMACK loads via cwd-relative paths
     (./LJ.ckpt, ./waveglow_256channels_universal_v5.pt, ./waveglow, ./SampleDir, ./SuccessDir),
   - stubs the SMACK modules that are imported but unused here (Google/iFlytek clients, FAKEBOB speaker models),
-  - routes SMACK's ASR queries (its 'googleASR' code path) to our ASR models from src.models,
+  - routes SMACK's ASR queries (its 'googleASR' code path) to our ASR models from src.asr,
   - adds an untargeted variant (SMACK itself is targeted only),
-  - adds an intent matching variant: the target-text terms of the fitness are replaced by the intent classifier output,
   - converts SMACK's int16-scaled 22.05 kHz synthesis output to float 16 kHz audio,
-  - synthesizes a clean ETTS reference (prosody taken from the GT audio) for PESQ.
+  - synthesizes a clean ETTS reference (prosody taken from the GT audio), to separate TTS quality from the attack.
 
-Import this module from the SMACK conda environment only.
+Import this module from the smack_alif environment only (envs/smack_alif.txt).
 """
 import os
 import sys
+import tempfile
 import types
 
 import librosa
@@ -24,12 +24,13 @@ import numpy as np
 import soundfile as sf
 import torch
 
-from ..models import load_asr_model
+from ..asr import load_asr_model
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SMACK_DIR = os.path.join(REPO_ROOT, "third_party", "SMACK")
 CHECKPOINT_DIR = os.path.join(REPO_ROOT, "checkpoints")
-WORK_DIR = os.environ.get("SMACK_WORKDIR", os.path.join(REPO_ROOT, "outputs", "smack_workdir"))  # one per concurrent process (SampleDir is shared state)
+_WORK_DIR = tempfile.TemporaryDirectory(prefix="smack_")  # deleted at exit
+WORK_DIR = _WORK_DIR.name
 
 SYNTHESIS_SAMPLE_RATE = 22_050
 SAMPLE_RATE = 16_000
@@ -45,7 +46,6 @@ GRADIENT_SIGMA = 0.1
 GRADIENT_LEARNING_RATE = 0.01
 GRADIENT_K = 20
 
-_DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 _genetic = None
 _gradient = None
 _synthesis = None
@@ -56,16 +56,14 @@ attack_error = None  # exception of the last attack() if SMACK crashed and the l
 
 
 def _link(target: str, link_name: str) -> None:
-    if os.path.lexists(link_name):
-        return
     if not os.path.exists(target):
-        raise FileNotFoundError(f"SMACK requires {target} (see README: SMACK checkpoints)")
+        raise FileNotFoundError(f"SMACK requires {target} (run ./run.sh setup)")
     os.symlink(target, link_name)
 
 
 def _prepare_work_dir() -> None:
-    os.makedirs(os.path.join(WORK_DIR, "SampleDir"), exist_ok=True)
-    os.makedirs(os.path.join(WORK_DIR, "SuccessDir"), exist_ok=True)
+    os.makedirs(os.path.join(WORK_DIR, "SampleDir"))
+    os.makedirs(os.path.join(WORK_DIR, "SuccessDir"))
     _link(os.path.join(CHECKPOINT_DIR, "LJ.ckpt"), os.path.join(WORK_DIR, "LJ.ckpt"))
     _link(os.path.join(CHECKPOINT_DIR, "waveglow_256channels_universal_v5.pt"),
           os.path.join(WORK_DIR, "waveglow_256channels_universal_v5.pt"))
@@ -98,8 +96,7 @@ def load_synthesis_audio(path: str) -> np.ndarray:
 
 
 def transcribe(audio_16k: np.ndarray) -> str:
-    texts, _ = _asr_model.inference(torch.from_numpy(audio_16k).float().unsqueeze(0))
-    return texts[0] if texts and texts[0] else "NA"
+    return _asr_model.transcribe(torch.from_numpy(audio_16k).float().unsqueeze(0))[0] or "NA"
 
 
 def _smack_asr(audio_file: str) -> str:
@@ -278,7 +275,7 @@ def clean_reference(reference_audio: str, reference_text: str) -> np.ndarray:
     """
     Benign SMACK synthesis of the sentence: ETTS with global and local emotion extracted from the GT audio
     (SMACK's synthesize_with_ref), i.e. the same TTS/vocoder as the attack but without a perturbed prosody
-    vector. Used as the PESQ reference, since the StyleTTS2 GT is a different voice and not time-aligned.
+    vector.
     Returns float32 in [-1, 1] at 16 kHz.
     """
     gt_audio, sample_rate = librosa.load(os.path.abspath(reference_audio), sr=None)

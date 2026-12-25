@@ -1,0 +1,9 @@
+.*
+_*
+**/__pycache__
+analysis/_*
+checkpoints
+outputs
+docs
+survey/private
+third_party/*/.git

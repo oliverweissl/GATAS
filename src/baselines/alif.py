@@ -12,34 +12,34 @@ ALIF's quality control is its perturbation bound (|x| <= 0.4), kept as is. No PE
 ALIF's Tacotron2 (dropout stays active, train mode) and WaveGlow (sigma 0.666) synthesize stochastically, so even two
 syntheses of the same text have PESQ fitness ~0.69 (> 0.2); a PESQ bound against the clean synthesis is never met.
 PESQ and UTMOS are measured in the common evaluation.
-
-Intent matching variant (target_intent given): the loss is 1 - P(target intent | transcription), the output of the
-intent classifier on the ASR transcription (the system under test of that task), instead of SET_OVERLAP. ALIF's search space, perturbation bound, PSO optimizer and hyperparameters (pN=20 particles, 10 epochs) are kept.
-Its mel-distortion knobs (alpha, beta, gamma, eta) exist to degrade audio and are left neutral.
+ALIF's search space, perturbation bound and PSO optimizer are kept. Its mel-distortion knobs (alpha, beta, gamma, eta) exist to degrade audio and are left neutral.
 
 The adapter also:
   - builds a working directory with the Tacotron2/WaveGlow checkpoints ALIF loads via cwd-relative paths,
   - stubs modules imported but unused at inference (TensorFlow for HParams, tensorboard logger, ALIF's ASR APIs),
-  - routes ASR queries to our ASR models (src.models) and resamples ALIF's 22.05 kHz output to 16 kHz.
+  - routes ASR queries to our ASR models (src.asr) and resamples ALIF's 22.05 kHz output to 16 kHz.
 
-Import this module from the ALIF conda environment only (configs/setup_alif_env.sh).
+Import this module from the smack_alif environment only (envs/smack_alif.txt).
 """
 import os
 import sys
+import tempfile
 import types
 
 import librosa
 import numpy as np
 import torch
 
-from ..intent import target_probability
+from ..asr import load_asr_model
 from ..metrics import set_overlap
-from ..models import load_asr_model
+
+os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":16:8"  # as in the published runs (the value changes the synthesis slightly)
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ALIF_DIR = os.path.join(REPO_ROOT, "third_party", "TASER")
 CHECKPOINT_DIR = os.path.join(REPO_ROOT, "checkpoints")
-WORK_DIR = os.path.join(REPO_ROOT, "outputs", "alif_workdir")
+_WORK_DIR = tempfile.TemporaryDirectory(prefix="alif_")  # deleted at exit
+WORK_DIR = _WORK_DIR.name
 
 TACOTRON_SAMPLE_RATE = 22_050
 SAMPLE_RATE = 16_000
@@ -49,7 +49,6 @@ WAVEGLOW_SIGMA = 0.666  # as in ALIF
 NUM_PARTICLES = 20
 EPOCHS = 15  # 20 particles x 15 epochs = 300 queries (ALIF default: 10; budget matched to the other methods)
 
-_DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 _alif = None
 _optimizer = None
 _tts = None
@@ -90,10 +89,8 @@ def _install_stubs() -> None:
 
 
 def _link(target: str, link_name: str) -> None:
-    if os.path.lexists(link_name):
-        return
     if not os.path.exists(target):
-        raise FileNotFoundError(f"ALIF requires {target} (see README: ALIF checkpoints)")
+        raise FileNotFoundError(f"ALIF requires {target} (run ./run.sh setup)")
     os.symlink(target, link_name)
 
 
@@ -141,13 +138,13 @@ def _vocode(mel: torch.Tensor) -> np.ndarray:
 
 
 def transcribe(audio_16k: np.ndarray) -> str:
-    texts, _ = _asr_model.inference(torch.from_numpy(np.asarray(audio_16k, dtype=np.float32)).unsqueeze(0))
-    return texts[0] if texts else ""
+    texts = _asr_model.transcribe(torch.from_numpy(np.asarray(audio_16k, dtype=np.float32)).unsqueeze(0))
+    return texts[0]
 
 
-def attack(text: str, target_intent: str = None) -> tuple:
+def attack(text: str) -> tuple:
     """
-    Run ALIF-OTA for one sentence: untargeted (loss SET_OVERLAP) or, with target_intent, toward that intent.
+    Run ALIF-OTA (untargeted, loss SET_OVERLAP) for one sentence.
     Returns (adversarial audio, clean Tacotron2 synthesis), both float32 in [-1, 1] at 16 kHz.
     """
     global query_count
@@ -172,12 +169,8 @@ def attack(text: str, target_intent: str = None) -> tuple:
         losses = []
         for adv_mel in adv_mels:
             audio = _vocode(adv_mel)
-            transcription = transcribe(audio)
+            loss = set_overlap(text, transcribe(audio))
             query_count += 1
-            if target_intent is None:
-                loss = set_overlap(text, transcription)
-            else:
-                loss = 1.0 - target_probability([transcription], target_intent, _DEVICE)[0]
             losses.append(loss)
             if loss < best_loss:
                 best_loss, best_audio = loss, audio

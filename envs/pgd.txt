@@ -1,0 +1,19 @@
+# PGD baseline (Python 3.9); scripts/setup.sh adds the three attack libraries without their outdated dependencies
+torch==2.8.0
+torchaudio==2.8.0
+transformers==4.57.6
+numpy==2.0.2
+scipy==1.13.1
+pandas==2.3.3
+datasets==4.5.0
+evaluate==0.4.6
+hyperpyyaml==1.2.3
+sentencepiece==0.2.1
+openai-whisper==20250625
+resampy==0.4.3
+soundfile==0.13.1
+nltk==3.9.1
+jiwer==4.0.0
+tqdm==4.67.1
+setuptools==65.5.0
+wheel==0.46.3
